@@ -19,6 +19,11 @@ def _config_dir() -> Path:
 
 CONFIG_PATH = _config_dir() / "settings.json"
 
+# Repo root, e.g. .../monthly-rebate-spending-consolidate-tool
+# (src/rebate_tool/config.py -> src/rebate_tool -> src -> repo root)
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "output"
+
 
 @dataclass
 class Settings:
@@ -32,9 +37,12 @@ class Settings:
         try:
             data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         except (FileNotFoundError, json.JSONDecodeError):
-            return cls()
+            data = {}
         known = {f: data.get(f, "") for f in cls.__dataclass_fields__}
-        return cls(**known)
+        settings = cls(**known)
+        if not settings.output_root:
+            settings.output_root = str(DEFAULT_OUTPUT_ROOT)
+        return settings
 
     def save(self) -> None:
         CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)

@@ -5,20 +5,44 @@ Spending** reports and consolidates them into a single monthly report.
 
 It replaces the old manual script: paths are chosen in the UI and remembered,
 the latest report per supplier is fetched automatically, and the consolidated
-output is written into a dated `YYYY_MM` folder.
+output is written into a dated `YYYY_MM` folder — no more digging through
+folders or renaming files by hand.
 
 ## Features
 
-- **Remembered paths** — pick the *Source* and *Output* folders once; they are
-  saved and restored on the next launch.
+- **Remembered paths** — pick the *Source* and *Output* folders once; they
+  are saved and restored on the next launch (see [Settings](#settings)
+  below).
 - **Fetch data** — scans the source folder for every supplier and picks the
   **latest** report (by file modified time) inside each supplier's
-  `Spending and rebate` subfolder. Use the ◀ / ▶ buttons to select a different
-  file per supplier.
+  `Spending and rebate` subfolder. Use the ◀ / ▶ buttons to switch to a
+  different file per supplier if the latest one isn't the right one.
 - **Consolidate** — creates a `YYYY_MM` folder under the output path (e.g.
   `2026_06`) and writes the processed `YYYY_MM.xlsx` inside it.
 - **Automatic fiscal year** — the FY sheet (e.g. `FY26`) is derived from the
-  selected year/month (HP fiscal year starts in November).
+  selected year/month (HP's fiscal year starts in November, so Nov/Dec roll
+  into the next FY).
+- **Live log** — every step (files found, files processed, errors per
+  supplier) is shown in the log panel while consolidating.
+
+## Quick start
+
+```bash
+poetry install
+poetry run rebate-tool
+```
+
+Then in the UI:
+
+1. **Source** → `Browse…` and select the folder that contains your supplier
+   folders (see [layout](#expected-source-layout) below).
+2. **Output** → defaults to the `output/` folder inside this project; change
+   it if you want reports written elsewhere.
+3. Pick **Year** / **Month** — the fiscal year updates automatically.
+4. Click **Fetch data** — each supplier's latest report is listed; adjust
+   with ◀ / ▶ if needed.
+5. Click **Consolidate** — the result lands in
+   `<output>/<YYYY_MM>/<YYYY_MM>.xlsx`.
 
 ## Expected source layout
 
@@ -35,6 +59,8 @@ output is written into a dated `YYYY_MM` folder.
 ```
 
 The `Spending and rebate` folder name is matched case-insensitively.
+Non-Excel files, temp/lock files (`~$...`), and suppliers without that
+subfolder are ignored.
 
 ## Install
 
@@ -65,10 +91,22 @@ src/
     ├── processing.py    # data transformation + consolidation (validated logic)
     ├── config.py        # remembered settings (paths, last date)
     └── __main__.py      # python -m rebate_tool
+output/                  # default consolidate destination (git-ignored)
 ```
+
+## Settings
+
+User settings (source/output paths, last-used year & month) are stored at
+`%APPDATA%\MonthlyRebateTool\settings.json` and reloaded on every launch.
+
+The **output** path defaults to the `output/` folder inside this project
+until you pick a different one via `Browse…` — after that, your choice is
+remembered.
 
 ## Notes
 
 - Spreadsheets and generated reports are **git-ignored** — no `.xlsx`/`.xls`
-  files are committed.
-- Settings are stored at `%APPDATA%\MonthlyRebateTool\settings.json`.
+  files (source data or generated output) are committed to this repo.
+- The core transformation logic in `processing.py` is unchanged from the
+  original, validated script — only the file-selection and I/O around it
+  were rebuilt for the UI.
