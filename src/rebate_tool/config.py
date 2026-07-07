@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -19,9 +20,21 @@ def _config_dir() -> Path:
 
 CONFIG_PATH = _config_dir() / "settings.json"
 
-# Repo root, e.g. .../monthly-rebate-spending-consolidate-tool
-# (src/rebate_tool/config.py -> src/rebate_tool -> src -> repo root)
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+def _default_project_root() -> Path:
+    """Folder to anchor the default output path to.
+
+    - Frozen (PyInstaller) exe: the folder containing the .exe, so
+      ``sys._MEIPASS`` (a temp extraction dir) is never used.
+    - Running from source: the repo root
+      (src/rebate_tool/config.py -> src/rebate_tool -> src -> repo root).
+    """
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parents[2]
+
+
+PROJECT_ROOT = _default_project_root()
 DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "output"
 
 

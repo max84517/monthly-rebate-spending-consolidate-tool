@@ -7,7 +7,7 @@ name = "monthly-rebate-spending-consolidate-tool"
 version = "1.0.0"
 description = "Fetch supplier rebate & spending reports and consolidate them into a monthly report, with a Tkinter UI."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.16"
 dependencies = [
     "pandas>=2.0",
     "numpy>=1.24",
@@ -22,3 +22,4 @@ packages = [{ include = "rebate_tool", from = "src" }]
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.0"
+pyinstaller = "^6.21.0"

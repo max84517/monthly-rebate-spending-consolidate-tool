@@ -32,6 +32,12 @@ folders or renaming files by hand.
 
 ## Quick start
 
+**No Python?** Download `RebateConsolidateTool.exe` from the
+[Releases page](https://github.com/max84517/monthly-rebate-spending-consolidate-tool/releases)
+and double-click it — no install required.
+
+**From source:**
+
 ```bash
 poetry install
 poetry run rebate-tool
@@ -96,17 +102,37 @@ src/
     ├── processing.py    # data transformation + consolidation (validated logic)
     ├── config.py        # remembered settings (paths, last date)
     └── __main__.py      # python -m rebate_tool
+packaging/
+└── entry_point.py       # PyInstaller build entry point
 output/                  # default consolidate destination (git-ignored)
 ```
 
 ## Settings
 
-User settings (source/output paths, last-used year & month) are stored at
-`%APPDATA%\MonthlyRebateTool\settings.json` and reloaded on every launch.
+User settings (source/output paths, last-used year & month, excluded
+suppliers) are stored at `%APPDATA%\MonthlyRebateTool\settings.json` and
+reloaded on every launch — this works identically whether you run from
+source or from the packaged `.exe`.
 
-The **output** path defaults to the `output/` folder inside this project
-until you pick a different one via `Browse…` — after that, your choice is
-remembered.
+The **output** path defaults to an `output/` folder next to wherever the
+app runs from (the repo root when run from source, or the folder
+containing `RebateConsolidateTool.exe` when packaged) until you pick a
+different one via `Browse…` — after that, your choice is remembered.
+
+## Building the .exe
+
+The packaged executable is built with [PyInstaller](https://pyinstaller.org/):
+
+```bash
+poetry install
+poetry run pyinstaller --name RebateConsolidateTool --onefile --windowed \
+  --paths src --distpath dist --workpath build/pyinstaller --specpath build \
+  packaging/entry_point.py
+```
+
+The result is `dist/RebateConsolidateTool.exe`. `packaging/entry_point.py` is
+a small standalone launcher (absolute import instead of package-relative)
+because PyInstaller can't run a package's `__main__.py` directly.
 
 ## Notes
 
