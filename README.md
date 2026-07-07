@@ -38,19 +38,21 @@ The `Spending and rebate` folder name is matched case-insensitively.
 
 ## Install
 
+Dependencies are managed with [Poetry](https://python-poetry.org/).
+
 ```bash
-python -m pip install -e .
+poetry install
 ```
 
-This installs the dependencies (`pandas`, `numpy`, `openpyxl`) and a
-`rebate-tool` command.
+This creates a project-local virtualenv (`.venv`) with the dependencies
+(`pandas`, `numpy`, `openpyxl`) and the `rebate-tool` command.
 
 ## Run
 
 ```bash
-rebate-tool
-# or, without installing:
-python -m rebate_tool
+poetry run rebate-tool
+# or:
+poetry run python -m rebate_tool
 ```
 
 ## Project layout

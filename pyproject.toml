@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["poetry-core>=1.9"]
+build-backend = "poetry.core.masonry.api"
 
 [project]
 name = "monthly-rebate-spending-consolidate-tool"
@@ -17,5 +17,8 @@ dependencies = [
 [project.scripts]
 rebate-tool = "rebate_tool.app:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.poetry]
+packages = [{ include = "rebate_tool", from = "src" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0"
