@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 
@@ -31,6 +31,9 @@ class Settings:
     output_root: str = ""
     year: str = ""
     month: str = ""
+    # Supplier names the user unchecked last time; anything not in this list
+    # (including suppliers seen for the first time) defaults to checked.
+    excluded_suppliers: list[str] = field(default_factory=list)
 
     @classmethod
     def load(cls) -> "Settings":
@@ -38,8 +41,13 @@ class Settings:
             data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         except (FileNotFoundError, json.JSONDecodeError):
             data = {}
-        known = {f: data.get(f, "") for f in cls.__dataclass_fields__}
-        settings = cls(**known)
+        settings = cls(
+            source_root=data.get("source_root", ""),
+            output_root=data.get("output_root", ""),
+            year=data.get("year", ""),
+            month=data.get("month", ""),
+            excluded_suppliers=list(data.get("excluded_suppliers", [])),
+        )
         if not settings.output_root:
             settings.output_root = str(DEFAULT_OUTPUT_ROOT)
         return settings

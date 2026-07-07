@@ -18,6 +18,7 @@ class App:
         self.settings = Settings.load()
         self.suppliers: list[SupplierReports] = []
         self.row_widgets: list[dict] = []
+        self.include_vars: list[tk.BooleanVar] = []
 
         self.root = tk.Tk()
         self.root.title("Monthly Rebate & Spending Consolidate Tool")
@@ -84,6 +85,8 @@ class App:
         bar = ttk.Frame(frame)
         bar.pack(fill="x", padx=8, pady=8)
         ttk.Button(bar, text="Fetch data", command=self.fetch_data).pack(side="left")
+        ttk.Button(bar, text="Select all", command=lambda: self._set_all_included(True)).pack(side="left", padx=(12, 0))
+        ttk.Button(bar, text="Select none", command=lambda: self._set_all_included(False)).pack(side="left", padx=(6, 0))
         self.summary_var = tk.StringVar(value="No data fetched yet.")
         ttk.Label(bar, textvariable=self.summary_var).pack(side="left", padx=12)
 
@@ -170,8 +173,7 @@ class App:
 
         self._render_supplier_rows()
         if self.suppliers:
-            total = sum(s.count for s in self.suppliers)
-            self.summary_var.set(f"{len(self.suppliers)} suppliers, {total} files found.")
+            self._on_selection_changed()
             self.consolidate_btn.configure(state="normal")
             self.log(f"Fetched {len(self.suppliers)} suppliers from {source}")
         else:
@@ -183,15 +185,23 @@ class App:
         for child in self.rows_frame.winfo_children():
             child.destroy()
         self.row_widgets = []
+        self.include_vars = []
 
         header = ttk.Frame(self.rows_frame)
         header.pack(fill="x", padx=4, pady=(2, 4))
+        ttk.Label(header, text="Include", width=8, font=("", 9, "bold")).pack(side="left")
         ttk.Label(header, text="Supplier", width=16, font=("", 9, "bold")).pack(side="left")
         ttk.Label(header, text="Selected file", font=("", 9, "bold")).pack(side="left", padx=8)
 
+        excluded = set(self.settings.excluded_suppliers)
         for i, sup in enumerate(self.suppliers):
             row = ttk.Frame(self.rows_frame)
             row.pack(fill="x", padx=4, pady=2)
+
+            include_var = tk.BooleanVar(value=sup.supplier not in excluded)
+            include_var.trace_add("write", lambda *_a: self._on_selection_changed())
+            ttk.Checkbutton(row, variable=include_var, width=6).pack(side="left")
+            self.include_vars.append(include_var)
 
             ttk.Label(row, text=sup.supplier, width=16).pack(side="left")
             ttk.Button(row, text="◀", width=3, command=lambda idx=i: self._nav(idx, "prev")).pack(side="left")
@@ -219,6 +229,23 @@ class App:
             sup.next()
         self._refresh_row(idx)
 
+    def _set_all_included(self, value: bool) -> None:
+        for var in self.include_vars:
+            var.set(value)
+
+    def _on_selection_changed(self) -> None:
+        included = sum(1 for v in self.include_vars if v.get())
+        total = len(self.suppliers)
+        files = sum(s.count for s in self.suppliers)
+        self.summary_var.set(f"{included}/{total} suppliers selected, {files} files found.")
+        self._persist_supplier_selection()
+
+    def _persist_supplier_selection(self) -> None:
+        self.settings.excluded_suppliers = [
+            sup.supplier for sup, var in zip(self.suppliers, self.include_vars) if not var.get()
+        ]
+        self.settings.save()
+
     def consolidate(self) -> None:
         if not self.suppliers:
             messagebox.showwarning("No data", "Fetch data before consolidating.")
@@ -229,13 +256,25 @@ class App:
             return
 
         self._persist_settings()
+        self._persist_supplier_selection()
         year = int(self.year_var.get())
         month = int(self.month_var.get())
-        selected = [(s.supplier, s.current) for s in self.suppliers if s.current is not None]
+        selected = [
+            (s.supplier, s.current)
+            for s, inc in zip(self.suppliers, self.include_vars)
+            if inc.get() and s.current is not None
+        ]
+        skipped = [s.supplier for s, inc in zip(self.suppliers, self.include_vars) if not inc.get()]
+
+        if not selected:
+            messagebox.showwarning("No suppliers selected", "Check at least one supplier to consolidate.")
+            return
 
         self.consolidate_btn.configure(state="disabled")
         self.progress.start(12)
         self.log("=" * 60)
+        if skipped:
+            self.log(f"Skipping unchecked suppliers: {', '.join(skipped)}")
         self.log(f"Consolidating {len(selected)} file(s) for {year:04d}_{month:02d} ...")
 
         thread = threading.Thread(

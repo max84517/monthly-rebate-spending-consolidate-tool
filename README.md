@@ -17,6 +17,11 @@ folders or renaming files by hand.
   **latest** report (by file modified time) inside each supplier's
   `Spending and rebate` subfolder. Use the ◀ / ▶ buttons to switch to a
   different file per supplier if the latest one isn't the right one.
+- **Per-supplier checkboxes** — untick any supplier you don't want in this
+  run's consolidated report. Your unticked suppliers are remembered and
+  restored (still unticked) the next time you fetch data; any new supplier
+  folder defaults to ticked. `Select all` / `Select none` toggle everything
+  at once.
 - **Consolidate** — creates a `YYYY_MM` folder under the output path (e.g.
   `2026_06`) and writes the processed `YYYY_MM.xlsx` inside it.
 - **Automatic fiscal year** — the FY sheet (e.g. `FY26`) is derived from the
@@ -40,7 +45,7 @@ Then in the UI:
    it if you want reports written elsewhere.
 3. Pick **Year** / **Month** — the fiscal year updates automatically.
 4. Click **Fetch data** — each supplier's latest report is listed; adjust
-   with ◀ / ▶ if needed.
+   with ◀ / ▶ if needed, and untick any supplier to exclude it.
 5. Click **Consolidate** — the result lands in
    `<output>/<YYYY_MM>/<YYYY_MM>.xlsx`.
 
