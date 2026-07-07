@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "monthly-rebate-spending-consolidate-tool"
+version = "1.0.0"
+description = "Fetch supplier rebate & spending reports and consolidate them into a monthly report, with a Tkinter UI."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "openpyxl>=3.1",
+]
+
+[project.scripts]
+rebate-tool = "rebate_tool.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
