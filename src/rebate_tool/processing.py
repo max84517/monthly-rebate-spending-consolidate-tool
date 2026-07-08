@@ -99,10 +99,11 @@ def clean_data(file_path: Path, output_dir: Path, fyyear: str, file_index: int) 
     df["Year"] = df["Month"].apply(lambda x: int(fyyear[-2:]) + 1999 if x in [11, 12] else int(fyyear[-2:]) + 2000)
 
     df = df.drop(columns=fyyear)
-    df = df.reindex(columns=["SPM (Project Owner)", "GTK Suppliers", "ODM", "Category", "Segment",
+    df = df.rename(columns={"Table Price": "ODM price", "Actual Cost": "HP Cost"})
+    df = df.reindex(columns=["GTK Type", "SPM (Project Owner)", "GTK Suppliers", "ODM", "Category", "Segment",
                              "Series", "Production Year", "Platforms", "Product", "Size", "Color", "Supplier Part#",
-                             "Location", "Table Price", "Unit Rebate", "Actual Cost", "Q'ty", "Rebate Amount", "Spending Amount", "Actual Spending", "FY", "Year",
-                             "Month", "Comment", "Duplicated", "Region", "HP/ODM Part#"])
+                             "Location", "ODM price", "Unit Rebate", "HP Cost", "Q'ty", "Rebate Amount", "Spending Amount", "Actual Spending", "FY", "Year",
+                             "Month", "Comment", "Duplicated", "Region", "HP/ODM Part#", "Mask"])
 
     output_file = Path(output_dir) / f"test_{file_index}.xlsx"
     df.to_excel(output_file, index=False)
