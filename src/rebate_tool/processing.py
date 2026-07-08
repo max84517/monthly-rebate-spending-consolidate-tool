@@ -100,6 +100,7 @@ def clean_data(file_path: Path, output_dir: Path, fyyear: str, file_index: int) 
 
     df = df.drop(columns=fyyear)
     df = df.rename(columns={"Table Price": "ODM price", "Actual Cost": "HP Cost"})
+    df["GTK Type"] = "KEYBOARD/MOUSE"
     df = df.reindex(columns=["GTK Type", "SPM (Project Owner)", "GTK Suppliers", "ODM", "Category", "Segment",
                              "Series", "Production Year", "Platforms", "Product", "Size", "Color", "Supplier Part#",
                              "Location", "ODM price", "Unit Rebate", "HP Cost", "Q'ty", "Rebate Amount", "Spending Amount", "Actual Spending", "FY", "Year",
