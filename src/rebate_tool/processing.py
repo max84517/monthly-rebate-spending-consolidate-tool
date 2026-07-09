@@ -20,6 +20,9 @@ import pandas as pd
 # Type alias for an optional logging/progress callback.
 Logger = Callable[[str], None]
 
+# Type alias for an optional warning callback (blocks until user confirms).
+Warner = Callable[[str], None]
+
 
 def fiscal_year_for(year: int, month: int) -> str:
     """Return the HP fiscal-year sheet name (e.g. ``"FY26"``) for a calendar
@@ -33,7 +36,26 @@ def fiscal_year_for(year: int, month: int) -> str:
     return f"FY{fy % 100:02d}"
 
 
-def clean_data(file_path: Path, output_dir: Path, fyyear: str, file_index: int) -> None:
+_EXPECTED_VALUE_VARS = [
+    "Table Price Nov", "Table Price Dec", "Table Price Jan", "Table Price Feb", "Table Price Mar",
+    "Table Price Apr", "Table Price May", "Table Price Jun", "Table Price Jul", "Table Price Aug",
+    "Table Price Sep", "Table Price Oct", "Unit Rebate Nov", "Unit Rebate Dec", "Unit Rebate Jan",
+    "Unit Rebate Feb", "Unit Rebate Mar", "Unit Rebate Apr", "Unit Rebate May", "Unit Rebate Jun",
+    "Unit Rebate Jul", "Unit Rebate Aug", "Unit Rebate Sep", "Unit Rebate Oct", "Nov Q'ty", "Nov Rebate Amount",
+    "Dec Q'ty", "Dec Rebate Amount", "Jan Q'ty", "Jan Rebate Amount", "Feb Q'ty", "Feb Rebate Amount",
+    "Mar Q'ty", "Mar Rebate Amount", "Apr Q'ty", "Apr Rebate Amount", "May Q'ty", "May Rebate Amount",
+    "Jun Q'ty", "Jun Rebate Amount", "Jul Q'ty", "Jul Rebate Amount", "Aug Q'ty", "Aug Rebate Amount",
+    "Sep Q'ty", "Sep Rebate Amount", "Oct Q'ty", "Oct Rebate Amount",
+]
+
+
+def clean_data(
+    file_path: Path,
+    output_dir: Path,
+    fyyear: str,
+    file_index: int,
+    warn: Warner | None = None,
+) -> None:
     """Transform a single supplier report and write an intermediate file.
 
     This body preserves the original, validated transformation exactly.
@@ -59,18 +81,25 @@ def clean_data(file_path: Path, output_dir: Path, fyyear: str, file_index: int) 
     df = df.dropna(subset=["Platforms"])
     df.insert(0, "ID", range(0, len(df)))
 
+    # ── Detect missing expected columns and warn the user ──────────────────
+    missing_cols = [c for c in _EXPECTED_VALUE_VARS if c not in df.columns]
+    if missing_cols:
+        msg = (
+            f"File: {file_path.name}\n"
+            f"Missing columns ({len(missing_cols)}):\n"
+            + "\n".join(f"  • {c}" for c in missing_cols)
+            + "\n\nThese columns will be treated as empty (NaN). Processing will continue."
+        )
+        if warn:
+            warn(msg)
+        for c in missing_cols:
+            df[c] = np.nan
+    # ──────────────────────────────────────────────────────────────────────
+
     df = df.melt(
         id_vars=["ID", fyyear, "SPM (Project Owner)", "GTK Suppliers", "Category", "Segment", "Series", "Production Year",
                  "Platforms", "Product", "Size", "Color", "Location", "ODM", "Supplier Part#", "Comment", "Region", "HP/ODM Part#"],
-        value_vars=["Table Price Nov", "Table Price Dec", "Table Price Jan", "Table Price Feb", "Table Price Mar",
-                    "Table Price Apr", "Table Price May", "Table Price Jun", "Table Price Jul", "Table Price Aug",
-                    "Table Price Sep", "Table Price Oct", "Unit Rebate Nov", "Unit Rebate Dec", "Unit Rebate Jan",
-                    "Unit Rebate Feb", "Unit Rebate Mar", "Unit Rebate Apr", "Unit Rebate May", "Unit Rebate Jun",
-                    "Unit Rebate Jul", "Unit Rebate Aug", "Unit Rebate Sep", "Unit Rebate Oct", "Nov Q'ty", "Nov Rebate Amount",
-                    "Dec Q'ty", "Dec Rebate Amount", "Jan Q'ty", "Jan Rebate Amount", "Feb Q'ty", "Feb Rebate Amount",
-                    "Mar Q'ty", "Mar Rebate Amount", "Apr Q'ty", "Apr Rebate Amount", "May Q'ty", "May Rebate Amount",
-                    "Jun Q'ty", "Jun Rebate Amount", "Jul Q'ty", "Jul Rebate Amount", "Aug Q'ty", "Aug Rebate Amount",
-                    "Sep Q'ty", "Sep Rebate Amount", "Oct Q'ty", "Oct Rebate Amount"],
+        value_vars=_EXPECTED_VALUE_VARS,
     )
 
     df["Month"] = df["variable"].apply(map_month)
@@ -153,6 +182,7 @@ def consolidate(
     year: int,
     month: int,
     log: Logger | None = None,
+    warn: Warner | None = None,
 ) -> Path:
     """Process the selected supplier files and write a consolidated report.
 
@@ -183,10 +213,17 @@ def consolidate(
         for supplier, path in files:
             try:
                 emit(f"Processing {supplier}: {path.name} ...")
-                clean_data(path, tmp_dir, fyyear, processed)
+                clean_data(path, tmp_dir, fyyear, processed, warn=warn)
                 processed += 1
             except Exception as exc:  # noqa: BLE001 - surface per-file errors in the UI
                 emit(f"  ! Failed on {supplier} ({path.name}): {exc}")
+                if warn:
+                    warn(
+                        f"Supplier: {supplier}\n"
+                        f"File: {path.name}\n\n"
+                        f"Processing failed:\n  {exc}\n\n"
+                        f"This supplier will be skipped."
+                    )
 
         if processed == 0:
             raise RuntimeError("No files were processed successfully.")

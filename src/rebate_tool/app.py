@@ -283,17 +283,25 @@ class App:
         thread.start()
 
     def _run_consolidate(self, selected, output_root, year, month) -> None:
+        col_warnings: list[str] = []
         try:
             final_path = consolidate(
-                selected, output_root, year, month, log=lambda m: self.root.after(0, self.log, m)
+                selected, output_root, year, month,
+                log=lambda m: self.root.after(0, self.log, m),
+                warn=lambda m: col_warnings.append(m),
             )
-            self.root.after(0, self._consolidate_done, final_path, None)
+            self.root.after(0, self._consolidate_done, final_path, None, col_warnings)
         except Exception as exc:  # noqa: BLE001
-            self.root.after(0, self._consolidate_done, None, exc)
+            self.root.after(0, self._consolidate_done, None, exc, col_warnings)
 
-    def _consolidate_done(self, final_path, error) -> None:
+    def _consolidate_done(self, final_path, error, col_warnings: list[str]) -> None:
         self.progress.stop()
         self.consolidate_btn.configure(state="normal")
+        if col_warnings:
+            messagebox.showwarning(
+                "Missing Columns Detected",
+                "\n\n".join(col_warnings),
+            )
         if error is not None:
             self.log(f"ERROR: {error}")
             messagebox.showerror("Consolidate failed", str(error))
