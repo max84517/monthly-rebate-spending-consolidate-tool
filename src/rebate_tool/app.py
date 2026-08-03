@@ -25,6 +25,9 @@ class App:
         self.root.geometry("860x620")
         self.root.minsize(720, 520)
 
+        self.mode_var = tk.StringVar(value=self.settings.product_mode)
+
+        self._build_mode_section()
         self._build_paths_section()
         self._build_date_section()
         self._build_supplier_section()
@@ -32,6 +35,27 @@ class App:
         self._build_log_section()
 
     # ------------------------------------------------------------------ UI
+    def _build_mode_section(self) -> None:
+        frame = ttk.Frame(self.root)
+        frame.pack(fill="x", padx=12, pady=(8, 0))
+        ttk.Radiobutton(
+            frame, text="FP/TP", variable=self.mode_var, value="FP/TP",
+            style="Toolbutton", command=self._on_mode_changed,
+        ).pack(side="right", padx=(2, 0))
+        ttk.Radiobutton(
+            frame, text="KBD", variable=self.mode_var, value="KBD",
+            style="Toolbutton", command=self._on_mode_changed,
+        ).pack(side="right", padx=(2, 0))
+        ttk.Label(frame, text="Product mode:").pack(side="right", padx=(0, 4))
+
+    def _on_mode_changed(self) -> None:
+        self.settings.product_mode = self.mode_var.get()
+        self.settings.save()
+        # Re-scan automatically if data was already fetched
+        source = self.source_var.get().strip()
+        if source and self.suppliers:
+            self.fetch_data()
+
     def _build_paths_section(self) -> None:
         frame = ttk.LabelFrame(self.root, text="Paths")
         frame.pack(fill="x", padx=12, pady=(12, 6))
@@ -102,6 +126,13 @@ class App:
             "<Configure>", lambda e: canvas.itemconfigure(self._rows_window, width=e.width)
         )
         canvas.configure(yscrollcommand=scrollbar.set)
+
+        def _on_mousewheel(event: tk.Event) -> None:
+            canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
+        canvas.bind("<Enter>", lambda _e: canvas.bind_all("<MouseWheel>", _on_mousewheel))
+        canvas.bind("<Leave>", lambda _e: canvas.unbind_all("<MouseWheel>"))
+
         canvas.pack(side="left", fill="both", expand=True, padx=(8, 0), pady=(0, 8))
         scrollbar.pack(side="right", fill="y", pady=(0, 8))
 
@@ -166,7 +197,7 @@ class App:
             return
         self._persist_settings()
         try:
-            self.suppliers = scan_suppliers(source)
+            self.suppliers = scan_suppliers(source, mode=self.mode_var.get())
         except Exception as exc:  # noqa: BLE001
             messagebox.showerror("Fetch failed", str(exc))
             return
