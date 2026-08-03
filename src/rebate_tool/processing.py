@@ -60,7 +60,21 @@ def clean_data(
 
     This body preserves the original, validated transformation exactly.
     """
-    df = pd.read_excel(file_path, sheet_name=fyyear, skiprows=1)
+    # Resolve the actual sheet name, ignoring spaces and case differences
+    # e.g. "FY 26" or "fy26" will both match the expected "FY26"
+    xl = pd.ExcelFile(file_path)
+    normalised = {s.replace(" ", "").upper(): s for s in xl.sheet_names}
+    actual_sheet = normalised.get(fyyear.replace(" ", "").upper())
+    if actual_sheet is None:
+        raise ValueError(
+            f"Sheet '{fyyear}' not found. Available sheets: {xl.sheet_names}"
+        )
+
+    df = pd.read_excel(file_path, sheet_name=actual_sheet, skiprows=1)
+
+    # Rename the first column to the normalised fyyear name regardless of
+    # how it is spelled in the file (e.g. "FY 26" → "FY26").
+    df = df.rename(columns={df.columns[0]: fyyear})
 
     df[fyyear] = df[fyyear].ffill()
     df["SPM (Project Owner)"] = df["SPM (Project Owner)"].ffill()

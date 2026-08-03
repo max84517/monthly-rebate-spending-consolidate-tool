@@ -4,7 +4,7 @@ build-backend = "poetry.core.masonry.api"
 
 [project]
 name = "monthly-rebate-spending-consolidate-tool"
-version = "1.2.0"
+version = "1.2.1"
 description = "Fetch supplier rebate & spending reports and consolidate them into a monthly report, with a Tkinter UI."
 readme = "README.md"
 requires-python = ">=3.10,<3.16"
